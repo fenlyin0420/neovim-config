@@ -1,5 +1,6 @@
 -- 配置引导键
 vim.g.mapleader = " "
+
 -- 加载核心配置
 require("core.options")
 require("core.indent")

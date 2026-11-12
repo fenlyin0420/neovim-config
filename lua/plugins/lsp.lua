@@ -30,7 +30,7 @@ return {
           "pyright",
           "clangd",
           "svelte",
-          "json-lsp", -- mason 包名，提供 vscode-json-language-server
+          "jsonls", -- lspconfig 服务器名（mason 包名为 json-lsp）
         },
         automatic_installation = true,
       })
