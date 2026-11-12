@@ -1,170 +1,189 @@
--- 语法高亮配置 (VSCode-level highlighting)
+-- Treesitter 配置
 return {
-    -- 核心 Treesitter
-    {
-        "nvim-treesitter/nvim-treesitter",
-        build = ":TSUpdate",
-        config = function()
-            require("nvim-treesitter").setup({
-                install_dir = vim.fs.joinpath(vim.fn.stdpath("data"), "site"),
-                ensure_installed = {
-                    -- C/C++
-                    "c",
-                    "cpp",
-                    -- Python
-                    "python",
-                    -- Lua / Vim
-                    "lua",
-                    "vim",
-                    "vimdoc",
-                    "query",
-                    -- Markdown
-                    "markdown",
-                    "markdown_inline",
-                    -- Data / Config
-                    "json",
-                    "json5",
-                    "yaml",
-                    "toml",
-                    "xml",
-                    -- Shell
-                    "bash",
-                    "regex",
-                    -- Web frontend
-                    "javascript",
-                    "typescript",
-                    "tsx",
-                    "html",
-                    "css",
-                    "scss",
-                    -- SQL
-                    "sql",
-                    -- Go / Rust
-                    "go",
-                    "gomod",
-                    "gowork",
-                    "gosum",
-                    "rust",
-                    -- Misc
-                    "dockerfile",
-                    "gitignore",
-                    "gitcommit",
-                    "git_rebase",
-                    "diff",
-                    "graphql",
-                    "proto",
-                    "make",
-                    "cmake",
-                    "comment",
-                },
-                auto_install = true,
+  {
+    "nvim-treesitter/nvim-treesitter",
+    lazy = false,
+    build = ":TSUpdate",
+    config = function()
+      require("nvim-treesitter").setup({})
 
-                -- 高亮配置 — VSCode 级别
-                highlight = {
-                    enable = true,
-                    -- 禁用 vim 正则高亮，完全交由 Treesitter
-                    additional_vim_regex_highlighting = false,
-                },
+      require("nvim-treesitter").install({
+        -- C/C++
+        "c",
+        "cpp",
+        -- Python
+        "python",
+        -- Lua / Vim
+        "lua",
+        "vim",
+        "vimdoc",
+        "query",
+        -- Markdown
+        "markdown",
+        "markdown_inline",
+        -- Data / Config
+        "json",
+        "json5",
+        "yaml",
+        "toml",
+        "xml",
+        -- Shell
+        "bash",
+        "regex",
+        -- Web 前端
+        "javascript",
+        "typescript",
+        "tsx",
+        "html",
+        "css",
+        "scss",
+        -- SQL
+        "sql",
+        -- Go / Rust
+        "go",
+        "gomod",
+        "gowork",
+        "gosum",
+        "rust",
+        -- 其他
+        "dockerfile",
+        "gitignore",
+        "gitcommit",
+        "git_rebase",
+        "diff",
+        "graphql",
+        "proto",
+        "make",
+        "cmake",
+        "comment",
+      })
 
-                -- 增量选择 (用 Treesitter 语法树扩展选择)
-                incremental_selection = {
-                    enable = true,
-                    keymaps = {
-                        init_selection = "<C-space>",
-                        node_incremental = "<C-space>",
-                        scope_incremental = false,
-                        node_decremental = "<bs>",
-                    },
-                },
+      vim.api.nvim_create_autocmd("FileType", {
+        desc = "Treesitter: 启动高亮 / 缩进 / 修复缺失的 parser 与 queries",
+        callback = function()
+          local ft = vim.bo.filetype
+          if not ft or ft == "" then
+            return
+          end
 
-                -- 缩进 (基于 Treesitter 语法树)
-                indent = {
-                    enable = true,
-                },
+          -- filetype → parser 语言名（typescriptreact → tsx、javascriptreact → javascript）
+          local lang = vim.treesitter.language.get_lang(ft)
+          if not lang then
+            return
+          end
 
-                -- 文本对象 (函数/类/参数级别跳转)
-                textobjects = {
-                    select = {
-                        enable = true,
-                        lookahead = true,
-                        keymaps = {
-                            ["af"] = "@function.outer",
-                            ["if"] = "@function.inner",
-                            ["ac"] = "@class.outer",
-                            ["ic"] = "@class.inner",
-                            ["aa"] = "@parameter.outer",
-                            ["ia"] = "@parameter.inner",
-                            ["al"] = "@loop.outer",
-                            ["il"] = "@loop.inner",
-                            ["ai"] = "@conditional.outer",
-                            ["ii"] = "@conditional.inner",
-                            ["ab"] = "@block.outer",
-                            ["ib"] = "@block.inner",
-                        },
-                    },
-                    move = {
-                        enable = true,
-                        set_jumps = true,
-                        goto_next_start = {
-                            ["]m"] = "@function.outer",
-                            ["]]"] = "@class.outer",
-                        },
-                        goto_next_end = {
-                            ["]M"] = "@function.outer",
-                            ["]["] = "@class.outer",
-                        },
-                        goto_previous_start = {
-                            ["[m"] = "@function.outer",
-                            ["[["] = "@class.outer",
-                        },
-                        goto_previous_end = {
-                            ["[M"] = "@function.outer",
-                            ["[]"] = "@class.outer",
-                        },
-                    },
-                    swap = {
-                        enable = true,
-                        swap_next = {
-                            ["<leader>sn"] = "@parameter.inner",
-                        },
-                        swap_previous = {
-                            ["<leader>sp"] = "@parameter.inner",
-                        },
-                    },
-                },
-            })
+          -- 高亮：Neovim 内置高亮器；pcall 保护无对应语言/filetype 的 buffer（如 neo-tree）
+          pcall(vim.treesitter.start, 0, lang)
+
+          -- 仅当该语言有可用 parser 时启用 TS 缩进（无 parser 时回退默认缩进）
+          if pcall(vim.treesitter.get_parser, 0, lang) then
+            vim.bo.indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+          end
+
+          local nvimts = require("nvim-treesitter")
+          if not vim.list_contains(nvimts.get_available(), lang) then
+            return
+          end
+
+          -- get_installed() 是 parser 与 queries 的并集。parser 存在而 queries 缺失时
+          -- 会被判为已安装从而永不修复，高亮静默失效；故两者分别检查，force 重装。
+          local config = require("nvim-treesitter.config")
+          local has_parser = vim.list_contains(config.get_installed("parsers"), lang)
+          local has_queries = vim.list_contains(config.get_installed("queries"), lang)
+          if not has_parser or not has_queries then
+            nvimts.install({ lang }, { force = true })
+          end
         end,
-    },
+      })
+    end,
+  },
 
-    -- Treesitter 文本对象 (函数/类/参数级别)
-    {
-        "nvim-treesitter/nvim-treesitter-textobjects",
-        dependencies = { "nvim-treesitter/nvim-treesitter" },
-    },
-
-    -- Sticky context (类似 VSCode sticky scroll)
-    {
-        "nvim-treesitter/nvim-treesitter-context",
-        dependencies = { "nvim-treesitter/nvim-treesitter" },
-        opts = {
-            enable = true,
-            max_lines = 5,
-            min_window_height = 0,
-            line_numbers = true,
-            multiline_threshold = 20,
-            trim_scope = "outer",
-            mode = "cursor",
-            separator = "─",
-            zindex = 20,
+  -- Treesitter 文本对象（独立插件，自带 textobjects 查询；需手动注册键位）
+  {
+    "nvim-treesitter/nvim-treesitter-textobjects",
+    dependencies = { "nvim-treesitter/nvim-treesitter" },
+    config = function()
+      require("nvim-treesitter-textobjects").setup({
+        select = {
+          lookahead = true,
         },
-    },
+        move = {
+          set_jumps = true,
+        },
+      })
 
-    -- 更好的代码块注释字符串注入
-    {
-        "JoosepAlviste/nvim-ts-context-commentstring",
-        dependencies = { "nvim-treesitter/nvim-treesitter" },
-        opts = {
-            enable_autocmd = false,
-        }
-    }
+      local sel = function(query)
+        return function()
+          require("nvim-treesitter-textobjects.select").select_textobject(query, "textobjects")
+        end
+      end
+      local mv = function(func, query)
+        return function()
+          require("nvim-treesitter-textobjects.move")[func](query, "textobjects")
+        end
+      end
+
+      -- 文本对象（对齐旧版 keymaps）
+      local pairs_ = {
+        { "af", "@function.outer" },
+        { "if", "@function.inner" },
+        { "ac", "@class.outer" },
+        { "ic", "@class.inner" },
+        { "aa", "@parameter.outer" },
+        { "ia", "@parameter.inner" },
+        { "al", "@loop.outer" },
+        { "il", "@loop.inner" },
+        { "ai", "@conditional.outer" },
+        { "ii", "@conditional.inner" },
+        { "ab", "@block.outer" },
+        { "ib", "@block.inner" },
+      }
+      for _, p in ipairs(pairs_) do
+        vim.keymap.set({ "x", "o" }, p[1], sel(p[2]))
+      end
+
+      -- 跳转（函数 / 类）
+      vim.keymap.set("n", "]m", mv("goto_next_start", "@function.outer"))
+      vim.keymap.set("n", "]]", mv("goto_next_start", "@class.outer"))
+      vim.keymap.set("n", "]M", mv("goto_next_end", "@function.outer"))
+      vim.keymap.set("n", "][", mv("goto_next_end", "@class.outer"))
+      vim.keymap.set("n", "[m", mv("goto_previous_start", "@function.outer"))
+      vim.keymap.set("n", "[[", mv("goto_previous_start", "@class.outer"))
+      vim.keymap.set("n", "[M", mv("goto_previous_end", "@function.outer"))
+      vim.keymap.set("n", "[]", mv("goto_previous_end", "@class.outer"))
+
+      -- 参数互换
+      vim.keymap.set("n", "<leader>sn", function()
+        require("nvim-treesitter-textobjects.swap").swap_next("@parameter.inner", "textobjects")
+      end)
+      vim.keymap.set("n", "<leader>sp", function()
+        require("nvim-treesitter-textobjects.swap").swap_previous("@parameter.inner", "textobjects")
+      end)
+    end,
+  },
+
+  -- Sticky context（类似 VSCode sticky scroll）
+  -- plugin/ 文件启动时已以默认值 setup()，这里通过 module 显式指定让 opts 生效
+  {
+    "nvim-treesitter/nvim-treesitter-context",
+    module = "treesitter-context",
+    dependencies = { "nvim-treesitter/nvim-treesitter" },
+    opts = {
+      enable = true,
+      max_lines = 5,
+      min_window_height = 0,
+      line_numbers = true,
+      multiline_threshold = 20,
+      trim_scope = "outer",
+      mode = "cursor",
+      separator = "─",
+      zindex = 20,
+    },
+  },
+
+  -- 更好的代码块注释字符串注入（插件自注册 FileType autocmd，兼容重写版 nvim-treesitter）
+  {
+    "JoosepAlviste/nvim-ts-context-commentstring",
+    dependencies = { "nvim-treesitter/nvim-treesitter" },
+  },
 }

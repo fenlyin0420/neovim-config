@@ -1,8 +1,8 @@
 return {
   "OXY2DEV/markview.nvim",
-  branch = "dev", -- 关键：切换开发分支，拥有br虚拟换行+修复表格渲染
   ft = { "markdown" },
   cmd = { "Markview" },
+  enabled = false,
   keys = {
     { "<leader>mv", "<cmd>Markview toggle<cr>", desc = "Markview 切换渲染" },
     { "<leader>ms", "<cmd>Markview split<cr>", desc = "Markview 分栏预览" },
@@ -26,9 +26,9 @@ return {
       enable = true,
       tags = {
         br = {
-          conceal = true, -- 隐藏<br>源码
+          conceal = true,   -- 隐藏<br>源码
           virt_line = true, -- 关键：启用虚拟换行（仅dev分支有效）
-          text = "" -- 不显示箭头符号，直接空行分隔
+          text = ""         -- 不显示箭头符号，直接空行分隔
         },
         hr = {
           conceal = true,
@@ -58,4 +58,3 @@ return {
     },
   },
 }
-
