@@ -1,6 +1,6 @@
 return {
 	{
-		dir = vim.fn.expand("~/projects/pi-selection.nvim"),
+		"fenlyin0420/pi-selection.nvim",
 		name = "pi-selection.nvim",
 		lazy = false,
 		config = function()
