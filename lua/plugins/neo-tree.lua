@@ -111,6 +111,16 @@ return {
           ["m"] = "move",
           ["q"] = "close_window",
           ["R"] = "refresh",
+          ["<C-s>"] = function(state)
+            local commands = require("neo-tree.sources.common.commands")
+            if state.sort and state.sort.label == "Type" then
+              commands.order_by_name(state)
+              vim.notify("Neo-tree 排序：名称")
+            else
+              commands.order_by_type(state)
+              vim.notify("Neo-tree 排序：类型")
+            end
+          end,
           ["?"] = "show_help",
           ["<"] = "prev_source",
           [">"] = "next_source",
